@@ -6,5 +6,13 @@
     "user_name": "Armand Picard",
     "text": "Test",
     "created_at": "2026-12-19T14:54:55.899Z"
+  },
+  {
+    "id": "76cc8397-2ff8-4b35-8fb6-79dbe3651193",
+    "wine_id": "f759e0ed-ac3a-43e8-aea3-0eef7a68fa30",
+    "user_id": "8ff8dc44-5e6f-4ced-a2c5-731fc7493bfc",
+    "user_name": "Lucille Picard",
+    "text": "Berk",
+    "created_at": "2026-12-19T14:55:23.130Z"
   }
 ]
