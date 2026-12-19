@@ -576,7 +576,7 @@ async function initInventaire() {
   setupInventaireListeners();
   await resolvePendingWithdrawal();
 
-  const wines = await fetchWines();
+  const [wines] = await Promise.all([fetchWines(), fetchComments()]);
   window.allWines = wines;
   refreshView();
   reconcileBasket();
@@ -587,8 +587,10 @@ function setupInventaireListeners() {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
 
+    const commentsOverlay = document.getElementById('commentsOverlay');
     const overlay = document.getElementById('basketOverlay');
-    if (overlay && !overlay.classList.contains('hidden')) closeBasket();
+    if (commentsOverlay && !commentsOverlay.classList.contains('hidden')) closeComments();
+    else if (overlay && !overlay.classList.contains('hidden')) closeBasket();
     else closeAllFilterDropdowns();
   });
 
@@ -913,7 +915,7 @@ function renderWines(list) {
   const visible = list.filter(w => w.quantite > 0);
 
   if (visible.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" class="empty-msg">Aucun vin trouvé dans l\'inventaire.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="empty-msg">Aucun vin trouvé dans l\'inventaire.</td></tr>';
     return;
   }
 
@@ -927,6 +929,7 @@ function renderWines(list) {
       <td data-label="Couleur"><span class="color-badge color-${wine.couleur.toLowerCase()}">${wine.couleur}</span></td>
       <td data-label="Qté" class="qty-cell">${wine.quantite}</td>
       <td data-label="Emplacement">${wine.emplacement || ''}</td>
+      <td data-label="Commentaires">${commentButtonHtml(wine.id)}</td>
       <td data-label="Retirer">
         <div class="add-to-basket">
           <input type="number" inputmode="numeric" pattern="[0-9]*" id="qty-${wine.id}" value="1" min="1" max="${wine.quantite}" class="qty-input">
@@ -1120,3 +1123,186 @@ function setupAppInstall() {
 }
 
 setupAppInstall();
+
+// ---------------- COMMENTS ----------------
+// Comments live in data/comments.json, separate from wines.json, so posting one never conflicts
+// with a withdrawal. They are saved with ghCommitFiles() like withdrawals: if two people post at
+// the same moment, the second save is redone on fresh data, so no comment is lost.
+// Each comment: { id, wine_id, user_id, user_name, text, created_at }
+const COMMENTS_PATH = 'data/comments.json';
+const COMMENT_MAX_LENGTH = 1000;
+let allComments = [];
+let commentsWineId = null;   // wine whose comments panel is open
+let commentSaving = false;
+
+// Comment text is typed by users: always escape it before putting it into the page
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+async function fetchComments() {
+  try {
+    const { data } = await ghRead(COMMENTS_PATH);
+    allComments = Array.isArray(data) ? data : [];
+  } catch (err) {
+    console.error('Exception fetching comments:', err);
+  }
+  return allComments;
+}
+
+// Newest first
+function getWineComments(wineId) {
+  return allComments
+    .filter(c => c.wine_id === wineId)
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+}
+
+async function addComment(wineId, text) {
+  const user = getStoredUser();
+  const clean = (text || '').trim().slice(0, COMMENT_MAX_LENGTH);
+  if (!user || !clean) return false;
+
+  const comment = {
+    id: newId(),
+    wine_id: wineId,
+    user_id: user.id,
+    user_name: user.full_name,
+    text: clean,
+    created_at: new Date().toISOString()
+  };
+
+  const result = await ghCommitFiles(
+    [COMMENTS_PATH],
+    `Commentaire de ${user.full_name}`,
+    files => {
+      const list = Array.isArray(files[COMMENTS_PATH]) ? files[COMMENTS_PATH] : [];
+      return { [COMMENTS_PATH]: [...list, comment] };
+    }
+  );
+
+  if (result.committed) allComments = result.files[COMMENTS_PATH];
+  return result.committed;
+}
+
+function wineLabel(wine) {
+  return [wine.appellation, wine.cru, wine.climat, wine.millesime].filter(Boolean).join(' · ');
+}
+
+// Button shown in each table row, with the number of comments
+function commentButtonHtml(wineId) {
+  const count = getWineComments(wineId).length;
+  return `
+    <button type="button" class="btn-comments${count ? ' has-comments' : ''}" id="cbtn-${wineId}"
+      onclick="openComments('${wineId}')" title="Commentaires" aria-label="Commentaires (${count})">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span class="comments-count">${count}</span>
+    </button>`;
+}
+
+function updateCommentButton(wineId) {
+  const btn = document.getElementById('cbtn-' + wineId);
+  if (btn) btn.outerHTML = commentButtonHtml(wineId);
+}
+
+function openComments(wineId) {
+  const overlay = document.getElementById('commentsOverlay');
+  const wine = (window.allWines || []).find(w => w.id === wineId);
+  if (!overlay || !wine) return;
+
+  closeAllFilterDropdowns();
+  closeBasket();
+  commentsWineId = wineId;
+  document.getElementById('commentsWine').textContent = wineLabel(wine);
+  document.getElementById('commentInput').value = '';
+  updateCommentCharCount();
+  renderComments();
+  overlay.classList.remove('hidden');
+  document.body.classList.add('no-scroll');
+
+  // Fetch again in the background so comments posted by others since the page loaded show up
+  fetchComments().then(() => {
+    if (commentsWineId === wineId) renderComments();
+    updateCommentButton(wineId);
+  });
+}
+
+function closeComments() {
+  const overlay = document.getElementById('commentsOverlay');
+  if (!overlay) return;
+  overlay.classList.add('hidden');
+  document.body.classList.remove('no-scroll');
+  commentsWineId = null;
+}
+
+function renderComments() {
+  const listEl = document.getElementById('commentsList');
+  const countEl = document.getElementById('commentsCount');
+  if (!listEl || !commentsWineId) return;
+
+  const comments = getWineComments(commentsWineId);
+  if (countEl) countEl.textContent = comments.length;
+
+  if (comments.length === 0) {
+    listEl.innerHTML = '<p class="comments-empty">Aucun commentaire pour ce vin. Soyez le premier !</p>';
+    return;
+  }
+
+  listEl.innerHTML = comments.map(c => {
+    const date = new Date(c.created_at);
+    const when = isNaN(date) ? '' : date.toLocaleString('fr-CH', { dateStyle: 'medium', timeStyle: 'short' });
+    return `
+      <div class="comment">
+        <div class="comment-meta">
+          <span class="comment-author">${escapeHtml(c.user_name)}</span>
+          <span class="comment-date">${escapeHtml(when)}</span>
+        </div>
+        <p class="comment-text">${escapeHtml(c.text)}</p>
+      </div>`;
+  }).join('');
+}
+
+function updateCommentCharCount() {
+  const input = document.getElementById('commentInput');
+  const counter = document.getElementById('commentCharCount');
+  if (input && counter) counter.textContent = `${input.value.length} / ${COMMENT_MAX_LENGTH}`;
+}
+
+async function submitComment() {
+  if (commentSaving || !commentsWineId) return;
+
+  const input = document.getElementById('commentInput');
+  const button = document.getElementById('commentSubmitBtn');
+  const wineId = commentsWineId;
+  const text = input.value.trim();
+  if (!text) {
+    showToast('Écrivez un commentaire avant de publier.');
+    return;
+  }
+
+  commentSaving = true;
+  button.disabled = true;
+  button.textContent = 'Publication...';
+  try {
+    const ok = await addComment(wineId, text);
+    if (ok) {
+      if (commentsWineId === wineId) {
+        input.value = '';
+        updateCommentCharCount();
+        renderComments();
+      }
+      updateCommentButton(wineId);
+      showToast('Commentaire publié.');
+    }
+  } catch (err) {
+    console.error('Exception saving comment:', err);
+    showToast('Le commentaire n’a pas pu être publié. ' + (err.message || ''));
+  } finally {
+    commentSaving = false;
+    button.disabled = false;
+    button.textContent = 'Publier';
+  }
+}

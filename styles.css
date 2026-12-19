@@ -1053,3 +1053,111 @@ button {
     animation: slideUp 0.25s ease-out;
   }
 }
+
+/* ---- COMMENTS ---- */
+.btn-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+
+.btn-comments:hover { border-color: var(--burgundy); color: var(--burgundy); }
+.btn-comments.has-comments { border-color: var(--gold); color: var(--burgundy); background: rgba(197, 151, 62, 0.1); }
+
+.comments-wine {
+  flex: 0 0 auto;
+  margin: -6px 0 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Only the list scrolls: the writing box always stays on screen */
+.comments-list {
+  flex: 1 1 auto;
+  min-height: 60px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 2px;
+}
+
+.comments-empty {
+  padding: 16px 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.comment {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #ede4da;
+}
+
+.comment-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+}
+
+.comment-author { font-weight: 600; color: var(--burgundy); }
+.comment-date { color: var(--text-muted); white-space: nowrap; }
+
+.comment-text {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-form {
+  flex: 0 0 auto;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1.5px solid #ede4da;
+}
+
+.comment-input {
+  width: 100%;
+  padding: 10px;
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--text-dark);
+  background: #fff;
+  resize: vertical;
+}
+
+.comment-input:focus { outline: none; border-color: var(--burgundy); }
+
+.comment-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.comment-char-count { font-size: 0.78rem; color: var(--text-muted); }
+.comment-form-footer .btn-confirm { width: auto; flex: 0 0 auto; padding-left: 22px; padding-right: 22px; }
+
+/* Touch screens: 16px minimum so iPhone Safari does not zoom on focus */
+@media (max-width: 768px), (pointer: coarse) {
+  .comment-input { font-size: max(16px, 1rem); }
+}

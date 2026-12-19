@@ -42,11 +42,12 @@
             <th class="sortable" onclick="sortWines('couleur')">Couleur <span class="sort-arrow" id="sort-couleur"></span></th>
             <th class="sortable" onclick="sortWines('quantite')">Qté <span class="sort-arrow" id="sort-quantite"></span></th>
             <th class="sortable" onclick="sortWines('emplacement')">Emplacement <span class="sort-arrow" id="sort-emplacement"></span></th>
+            <th>Commentaires</th>
             <th>Retirer</th>
           </tr>
         </thead>
         <tbody id="winesList">
-          <tr><td colspan="8" class="loading-msg">Chargement...</td></tr>
+          <tr><td colspan="9" class="loading-msg">Chargement...</td></tr>
         </tbody>
       </table>
     </div>
@@ -74,6 +75,28 @@
       <div class="basket-actions">
         <button id="basketClearBtn" class="btn-clear" onclick="clearBasket()">Vider</button>
         <button id="basketConfirmBtn" class="btn-confirm" onclick="confirmWithdrawal()">Confirmer le retrait</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comments panel for one wine -->
+  <div id="commentsOverlay" class="basket-overlay hidden" onclick="if (event.target === this) closeComments()">
+    <div class="basket-panel comments-panel" role="dialog" aria-modal="true" aria-labelledby="commentsTitle">
+      <div class="basket-header">
+        <h2 id="commentsTitle">Commentaires</h2>
+        <span id="commentsCount" class="basket-count">0</span>
+        <button type="button" class="basket-close" onclick="closeComments()" aria-label="Fermer les commentaires">✕</button>
+      </div>
+      <p id="commentsWine" class="comments-wine"></p>
+      <div id="commentsList" class="comments-list"></div>
+      <div class="comment-form">
+        <textarea id="commentInput" class="comment-input" rows="3" maxlength="1000"
+          placeholder="Votre avis, une note de dégustation, un accord mets-vin..."
+          oninput="updateCommentCharCount()"></textarea>
+        <div class="comment-form-footer">
+          <span id="commentCharCount" class="comment-char-count">0 / 1000</span>
+          <button id="commentSubmitBtn" type="button" class="btn-confirm" onclick="submitComment()">Publier</button>
+        </div>
       </div>
     </div>
   </div>
