@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": "0f899441-8eb2-4fa2-a3ac-dc49db9f9270",
+    "wine_id": "f759e0ed-ac3a-43e8-aea3-0eef7a68fa30",
+    "user_id": "f56f8f09-2ef8-4aac-bc77-1445bde25c64",
+    "user_name": "Armand Picard",
+    "text": "Test",
+    "created_at": "2026-12-19T14:54:55.899Z"
+  }
+]
