@@ -1186,6 +1186,58 @@ async function addComment(wineId, text) {
   return result.committed;
 }
 
+// A user may delete only their own comments: the check runs again on the fresh file at each attempt
+async function deleteComment(commentId) {
+  const user = getStoredUser();
+  if (!user || !commentId) return { deleted: false };
+
+  let notFound = false;
+  const result = await ghCommitFiles(
+    [COMMENTS_PATH],
+    `Suppression d’un commentaire de ${user.full_name}`,
+    files => {
+      const list = Array.isArray(files[COMMENTS_PATH]) ? files[COMMENTS_PATH] : [];
+      const target = list.find(c => c.id === commentId);
+      if (!target || target.user_id !== user.id) {
+        notFound = !target;
+        // Keep what we just read so the panel shows the current state
+        allComments = list;
+        return null;
+      }
+      return { [COMMENTS_PATH]: list.filter(c => c.id !== commentId) };
+    }
+  );
+
+  if (result.committed) allComments = result.files[COMMENTS_PATH];
+  return { deleted: result.committed, notFound };
+}
+
+async function confirmDeleteComment(commentId) {
+  if (commentSaving) return;
+  const user = getStoredUser();
+  const comment = allComments.find(c => c.id === commentId);
+  if (!user || !comment || comment.user_id !== user.id) return;
+  if (!window.confirm('Supprimer ce commentaire ? Cette action est définitive.')) return;
+
+  const wineId = comment.wine_id;
+  commentSaving = true;
+  const button = document.getElementById('cdel-' + commentId);
+  if (button) button.disabled = true;
+  try {
+    const { deleted, notFound } = await deleteComment(commentId);
+    if (deleted) showToast('Commentaire supprimé.');
+    else if (notFound) showToast('Ce commentaire avait déjà été supprimé.');
+    else showToast('Vous ne pouvez supprimer que vos propres commentaires.');
+  } catch (err) {
+    console.error('Exception deleting comment:', err);
+    showToast('Le commentaire n’a pas pu être supprimé. ' + (err.message || ''));
+  } finally {
+    commentSaving = false;
+    if (commentsWineId === wineId) renderComments();
+    updateCommentButton(wineId);
+  }
+}
+
 function wineLabel(wine) {
   return [wine.appellation, wine.cru, wine.climat, wine.millesime].filter(Boolean).join(' · ');
 }
@@ -1251,14 +1303,26 @@ function renderComments() {
     return;
   }
 
+  const user = getStoredUser();
   listEl.innerHTML = comments.map(c => {
     const date = new Date(c.created_at);
     const when = isNaN(date) ? '' : date.toLocaleString('fr-CH', { dateStyle: 'medium', timeStyle: 'short' });
+    const isMine = user && c.user_id === user.id;
+    const deleteBtn = isMine ? `
+            <button type="button" class="comment-delete" id="cdel-${escapeHtml(c.id)}"
+              onclick="confirmDeleteComment('${escapeHtml(c.id)}')"
+              title="Supprimer mon commentaire" aria-label="Supprimer mon commentaire">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+              </svg>
+            </button>` : '';
     return `
-      <div class="comment">
+      <div class="comment${isMine ? ' comment-mine' : ''}">
         <div class="comment-meta">
           <span class="comment-author">${escapeHtml(c.user_name)}</span>
-          <span class="comment-date">${escapeHtml(when)}</span>
+          <span class="comment-meta-right">
+            <span class="comment-date">${escapeHtml(when)}</span>${deleteBtn}
+          </span>
         </div>
         <p class="comment-text">${escapeHtml(c.text)}</p>
       </div>`;

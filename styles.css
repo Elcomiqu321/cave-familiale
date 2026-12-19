@@ -1118,6 +1118,22 @@ button {
 .comment-author { font-weight: 600; color: var(--burgundy); }
 .comment-date { color: var(--text-muted); white-space: nowrap; }
 
+.comment-meta-right { display: inline-flex; align-items: center; gap: 6px; }
+
+.comment-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.comment-delete:hover { color: var(--burgundy); border-color: var(--burgundy); }
+.comment-delete:disabled { opacity: 0.5; cursor: wait; }
+
 .comment-text {
   font-size: 0.92rem;
   line-height: 1.45;
