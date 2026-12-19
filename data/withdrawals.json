@@ -1,5 +1,33 @@
 [
   {
+    "id": "80faa13c-e2f8-44ca-96ef-9d6bac87aeaa",
+    "user_id": "f56f8f09-2ef8-4aac-bc77-1445bde25c64",
+    "user_name": "Armand Picard",
+    "withdrawn_at": "2026-12-19T14:55:34.136Z",
+    "items": [
+      {
+        "wine_id": "f759e0ed-ac3a-43e8-aea3-0eef7a68fa30",
+        "appellation": "Chambertin",
+        "cru": "Grand Cru",
+        "climat": null,
+        "emplacement": null,
+        "millesime": 1938,
+        "couleur": "Rouge",
+        "quantity": 3
+      },
+      {
+        "wine_id": "61a6e7c2-fd1b-44a5-9b33-70bb7ecc01b7",
+        "appellation": "Clos St Denis",
+        "cru": "Grand Cru",
+        "climat": null,
+        "emplacement": null,
+        "millesime": 1955,
+        "couleur": "Rouge",
+        "quantity": 3
+      }
+    ]
+  },
+  {
     "id": "8bf19890-4b42-495e-9954-d097ee7665f5",
     "user_id": "f56f8f09-2ef8-4aac-bc77-1445bde25c64",
     "user_name": "Armand Picard",
