@@ -1,5 +1,23 @@
 [
   {
+    "id": "6ab90cc6-6c26-4839-8651-538d370d2c81",
+    "user_id": "f56f8f09-2ef8-4aac-bc77-1445bde25c64",
+    "user_name": "Armand Picard",
+    "withdrawn_at": "2026-12-22T16:41:46.454Z",
+    "items": [
+      {
+        "wine_id": "75fb8fc7-9327-4190-89c8-0a98e461e33f",
+        "appellation": "Montrachet",
+        "cru": "Grand Cru",
+        "climat": null,
+        "emplacement": null,
+        "millesime": 2006,
+        "couleur": "Blanc",
+        "quantity": 3
+      }
+    ]
+  },
+  {
     "id": "80faa13c-e2f8-44ca-96ef-9d6bac87aeaa",
     "user_id": "f56f8f09-2ef8-4aac-bc77-1445bde25c64",
     "user_name": "Armand Picard",
