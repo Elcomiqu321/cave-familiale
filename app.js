@@ -655,7 +655,7 @@ function buildFilterUI() {
     </div>
   `).join('');
 
-  // Dimmed backdrop behind the filter list on small screens, where the list is a bottom sheet
+  // Dimmed backdrop behind the filter list on small screens
   if (!document.getElementById('filterBackdrop')) {
     const backdrop = document.createElement('div');
     backdrop.id = 'filterBackdrop';
@@ -763,6 +763,7 @@ function openFilterDropdown(key) {
   const wrap = document.getElementById('filterWrap-' + key);
   if (!wrap) return;
 
+  fitFilterPanelToViewport();
   wrap.classList.add('open');
   document.getElementById('filterBtn-' + key).setAttribute('aria-expanded', 'true');
   openFilterKey = key;
@@ -774,8 +775,23 @@ function openFilterDropdown(key) {
   if (search) search.value = '';
   renderFilterOptions(key);
 
-  // On small screens the list is a bottom sheet: don't focus the search box, it would pop up the keyboard
+  // On small screens don't focus the search box, it would pop up the keyboard
   if (search && !search.classList.contains('hidden') && !isMobileLayout()) search.focus();
+}
+
+// On small screens the list is pinned to the top and sized to the area left above the keyboard.
+// The keyboard covers the page without resizing it: only visualViewport gives the visible area
+function fitFilterPanelToViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement.style;
+  root.setProperty('--visible-top', vv.offsetTop + 'px');
+  root.setProperty('--visible-height', vv.height + 'px');
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fitFilterPanelToViewport);
+  window.visualViewport.addEventListener('scroll', fitFilterPanelToViewport);
 }
 
 function closeFilterDropdown(key) {
