@@ -699,6 +699,11 @@ function getFacetOptions(key) {
   return options;
 }
 
+// For searching: ignores case and accents, so "batar" finds "Bâtard"
+function normalizeSearch(text) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe');
+}
+
 function renderFilterOptions(key) {
   const container = document.getElementById('filterOptions-' + key);
   const searchInput = document.getElementById('filterSearch-' + key);
@@ -709,8 +714,8 @@ function renderFilterOptions(key) {
 
   const showSearch = all.length >= SEARCH_MIN_OPTIONS;
   if (searchInput) searchInput.classList.toggle('hidden', !showSearch);
-  const term = showSearch && searchInput ? searchInput.value.trim().toLowerCase() : '';
-  const options = all.filter(o => !term || o.value.toLowerCase().includes(term));
+  const term = showSearch && searchInput ? normalizeSearch(searchInput.value.trim()) : '';
+  const options = all.filter(o => !term || normalizeSearch(o.value).includes(term));
 
   const scrollTop = container.scrollTop;
   container.innerHTML = '';
