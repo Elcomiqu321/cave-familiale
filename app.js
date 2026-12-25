@@ -580,6 +580,8 @@ async function initInventaire() {
   window.allWines = wines;
   refreshView();
   reconcileBasket();
+  // A filter list opened while the stock was still loading has to be filled now
+  if (openFilterKey) renderFilterOptions(openFilterKey);
 }
 
 // Escape closes the cart first, otherwise the open filter list; a click outside closes the filter list
@@ -723,7 +725,7 @@ function renderFilterOptions(key) {
   if (options.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'filter-option-empty';
-    empty.textContent = 'Aucun résultat';
+    empty.textContent = window.allWines ? 'Aucun résultat' : 'Chargement…';
     container.appendChild(empty);
   }
 
@@ -872,7 +874,9 @@ function updateFilterFooter(key) {
 
   if (clearBtn) clearBtn.disabled = selectedFilters[key].size === 0;
   if (doneBtn) {
-    doneBtn.textContent = visibleCount === 0
+    doneBtn.textContent = !window.allWines
+      ? 'Chargement…'
+      : visibleCount === 0
       ? 'Aucun résultat'
       : `Voir ${visibleCount} vin${visibleCount > 1 ? 's' : ''}`;
   }
